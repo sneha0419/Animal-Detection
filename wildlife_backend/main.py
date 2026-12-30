@@ -137,20 +137,35 @@ async def websocket_endpoint(websocket: WebSocket):
     except WebSocketDisconnect:
         ws_manager.disconnect(websocket)
 
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 
 # Mount Frontend Static Web Application
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR = os.path.dirname(BASE_DIR)
 FRONTEND_DIR = os.path.join(PARENT_DIR, "frontend")
-if not os.path.exists(FRONTEND_DIR):
-    FRONTEND_DIR = PARENT_DIR
 
-if os.path.exists(FRONTEND_DIR):
+if os.path.exists(os.path.join(FRONTEND_DIR, "index.html")):
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
-
-if os.path.exists(FRONTEND_DIR):
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+else:
+    @app.get("/", response_class=HTMLResponse)
+    def backend_root_fallback():
+        return """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head><meta charset="UTF-8"><title>WILDLIFE AI DRONE API</title></head>
+        <body style="font-family:sans-serif;background:#070A12;color:#E2E8F0;padding:40px;">
+          <h1>WILDLIFE AI DRONE Backend Service</h1>
+          <p>API is online. Note: Static frontend folder was not bundled in this backend-only root.</p>
+          <ul>
+            <li><a href="/docs" style="color:#10B981;">Swagger API Docs (/docs)</a></li>
+            <li><a href="/gallery" style="color:#10B981;">Cloudinary Gallery (/gallery)</a></li>
+            <li><a href="/api/drone/status" style="color:#10B981;">Drone Status (/api/drone/status)</a></li>
+            <li><a href="/api/detections" style="color:#10B981;">Detections (/api/detections)</a></li>
+          </ul>
+        </body>
+        </html>
+        """
 
 
 
