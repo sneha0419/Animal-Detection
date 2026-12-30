@@ -2,6 +2,7 @@
 WILDLIFE AI DRONE BACKEND - Application Configuration
 """
 import os
+import tempfile
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 env_file_path = os.path.join(os.path.dirname(__file__), ".env")
@@ -28,12 +29,27 @@ class Settings(BaseSettings):
     # Internal Service Token for AI Pipeline ingestion
     SERVICE_AUTH_TOKEN: str = "AI_PIPELINE_SECRET_TOKEN_998877"
     
-    # SQLite Database File
-    DATABASE_FILE: str = os.path.join(os.path.dirname(__file__), "wildlife_drone.db")
-    
+    # Runtime Environment
+    IS_VERCEL: bool = bool(os.environ.get("VERCEL"))
+
+    # SQLite Database File (use system temp dir /tmp on Vercel read-only serverless filesystem)
+    DATABASE_FILE: str = (
+        os.path.join(tempfile.gettempdir(), "wildlife_drone.db")
+        if os.environ.get("VERCEL")
+        else os.path.join(os.path.dirname(__file__), "wildlife_drone.db")
+    )
+
     # Media Storage
-    MEDIA_DIR: str = os.path.join(os.path.dirname(__file__), "media")
-    THUMBNAIL_DIR: str = os.path.join(os.path.dirname(__file__), "media", "thumbnails")
+    MEDIA_DIR: str = (
+        os.path.join(tempfile.gettempdir(), "media")
+        if os.environ.get("VERCEL")
+        else os.path.join(os.path.dirname(__file__), "media")
+    )
+    THUMBNAIL_DIR: str = (
+        os.path.join(tempfile.gettempdir(), "media", "thumbnails")
+        if os.environ.get("VERCEL")
+        else os.path.join(os.path.dirname(__file__), "media", "thumbnails")
+    )
 
     # Cloudinary Credentials
     CLOUDINARY_CLOUD_NAME: str = ""

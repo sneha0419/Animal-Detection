@@ -653,13 +653,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     });
   }
 
-  // Live WebSocket Connection for Real-Time Cloudinary Ingestion
+  // Live WebSocket Connection for Real-Time Cloudinary Ingestion (local server only)
   function connectWebSocket() {
+    const hostname = window.location.hostname;
+    if (hostname !== 'localhost' && hostname !== '127.0.0.1') return;
     try {
       const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsHost = window.location.hostname || 'localhost';
-      const wsPort = window.location.port ? `:${window.location.port}` : ':8000';
-      const wsUrl = `${wsProtocol}//${wsHost}${wsPort}/ws/live`;
+      const wsHost = window.location.host || 'localhost:8000';
+      const wsUrl = `${wsProtocol}//${wsHost}/ws/live`;
 
       const socket = new WebSocket(wsUrl);
 

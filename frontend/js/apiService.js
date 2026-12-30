@@ -4584,8 +4584,14 @@ const ApiService = (function () {
 
   // Live WebSocket Connection Multiplexer (/ws/live)
   let liveWs = null;
+  function isLocalServerHost() {
+    if (typeof window === 'undefined' || !window.location) return false;
+    const h = window.location.hostname;
+    return h === 'localhost' || h === '127.0.0.1';
+  }
+
   function connectWebSocket() {
-    if (!useLiveApi) return;
+    if (!useLiveApi || !isLocalServerHost()) return;
     try {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const host = window.location.host || 'localhost:8000';
@@ -4653,6 +4659,7 @@ const ApiService = (function () {
       if (useLiveApi) {
         try {
           const res = await fetch(`${customApiUrl}/drone/status`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           const drone = data.find(d => d.id === 'DRN-001') || data[0];
           if (drone) {
@@ -4680,6 +4687,7 @@ const ApiService = (function () {
       if (useLiveApi) {
         try {
           const res = await fetch(`${customApiUrl}/drone/DRN-001/location`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const d = await res.json();
           return {
             lat: d.latitude,
@@ -4703,7 +4711,11 @@ const ApiService = (function () {
       if (useLiveApi) {
         try {
           const res = await fetch(`${customApiUrl}/detections?limit=100`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
+          if (!data || !Array.isArray(data.items) || data.items.length === 0) {
+            throw new Error('Empty detection list from API');
+          }
           let items = data.items.map(d => {
             const dtObj = d.detected_at ? new Date(d.detected_at.replace(' ', 'T')) : new Date();
             const confScore = (d.confidence_percent || 90.0).toFixed(1);
@@ -4744,6 +4756,7 @@ const ApiService = (function () {
       if (useLiveApi) {
         try {
           const res = await fetch(`${customApiUrl}/detections/${id}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const d = await res.json();
           const confScore = (d.confidence_percent || 90.0).toFixed(1);
           return {
@@ -4773,6 +4786,7 @@ const ApiService = (function () {
       if (useLiveApi) {
         try {
           const res = await fetch(`${customApiUrl}/alerts`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           let items = data.items.map(a => ({
             id: a.id,
@@ -4804,6 +4818,9 @@ const ApiService = (function () {
             fetch(`${customApiUrl}/analytics/detections-over-time`),
             fetch(`${customApiUrl}/analytics/zone-activity`)
           ]);
+          if (!sumRes.ok || !topRes.ok || !timeRes.ok || !envRes.ok) {
+            throw new Error('Analytics API unavailable');
+          }
           const sum = await sumRes.json();
           const top = await topRes.json();
           const time = await timeRes.json();
@@ -4848,6 +4865,7 @@ const ApiService = (function () {
       if (useLiveApi) {
         try {
           const res = await fetch(`${customApiUrl}/environment/latest`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const d = await res.json();
           return {
             temperature: d.temperature_c,
@@ -4893,6 +4911,7 @@ const ApiService = (function () {
       if (useLiveApi) {
         try {
           const res = await fetch(`${customApiUrl}/sync/cloudinary`, { method: 'POST' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           return data;
         } catch (e) {

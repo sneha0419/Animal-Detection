@@ -83,12 +83,37 @@ def seed_database():
     VALUES (?, ?, ?, ?, ?, ?, ?)
     """, telemetry_samples)
 
-    # 5. Sync Cloudinary Assets into Detections Table
+    conn.commit()
+
+    # 5. Sync Cloudinary Assets into Detections Table (when credentials exist)
     try:
-        from sync_cloudinary import sync_from_cloudinary
-        sync_from_cloudinary()
+        from config import settings
+        if settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.CLOUDINARY_API_SECRET:
+            from sync_cloudinary import sync_from_cloudinary
+            sync_from_cloudinary()
     except Exception as e:
         print(f"[WARN] Cloudinary seed sync warning: {e}")
+
+    # Populate baseline demo detections if detections table is empty (e.g. serverless cold start without .env)
+    cursor.execute("SELECT COUNT(*) FROM detections")
+    if cursor.fetchone()[0] == 0:
+        demo_detections = [
+            ('DET-1092', 'DRN-001', 'SPEC-02', 96.4, 16.5062, 80.6480, 'ZONE-A',
+             '/media/detected_elephant.png', '/media/detected_elephant.png', None, None,
+             '2026-08-10 10:42:00', 'NEW', 'Herd of Asian Elephants detected near Forest Zone A'),
+            ('DET-1090', 'DRN-001', 'SPEC-06', 92.8, 16.5045, 80.6450, 'ZONE-B',
+             '/media/drone_surveillance.png', '/media/drone_surveillance.png', None, None,
+             '2026-08-10 10:30:00', 'REVIEWED', 'Aerial wildlife patrol sighting in Sector B'),
+            ('DET-1089', 'DRN-001', 'SPEC-01', 94.1, 16.5030, 80.6530, 'ZONE-FARM',
+             '/media/detected_deer.png', '/media/detected_deer.png', None, None,
+             '2026-08-10 10:15:00', 'REVIEWED', 'Wildlife movement detected near Farm Area Buffer')
+        ]
+        cursor.executemany("""
+        INSERT OR IGNORE INTO detections
+        (id, drone_id, species_id, confidence_percent, latitude, longitude, zone_id,
+         image_url, thumbnail_url, video_clip_url, cloudinary_public_id, detected_at, status, notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, demo_detections)
 
     # 6. Alerts Data (NO Fire Alerts!)
     alerts = [

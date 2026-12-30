@@ -26,16 +26,50 @@ from routers.dashboard import router as dashboard_router
 from routers.cloudinary_gallery import router as cloudinary_gallery_router
 
 from contextlib import asynccontextmanager
+import shutil
+from database import get_db
+from seed_data import seed_database
 from sync_cloudinary import sync_from_cloudinary
 from websocket.manager import ws_manager, telemetry_background_simulator, cloudinary_background_sync_loop
 
+_db_initialized = False
+
+def ensure_db_ready():
+    """Initialize SQLite schema, copy bundled media if running in /tmp, and seed empty DB once."""
+    global _db_initialized
+    if _db_initialized and os.path.exists(settings.DATABASE_FILE):
+        return
+
+    os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+    os.makedirs(settings.THUMBNAIL_DIR, exist_ok=True)
+    bundled_media = os.path.join(os.path.dirname(os.path.abspath(__file__)), "media")
+    if os.path.abspath(settings.MEDIA_DIR) != os.path.abspath(bundled_media) and os.path.exists(bundled_media):
+        for fname in os.listdir(bundled_media):
+            src = os.path.join(bundled_media, fname)
+            dst = os.path.join(settings.MEDIA_DIR, fname)
+            if os.path.isfile(src) and not os.path.exists(dst):
+                shutil.copy2(src, dst)
+
+    init_db()
+    conn = get_db()
+    try:
+        drone_count = conn.execute("SELECT COUNT(*) FROM drones").fetchone()[0]
+    finally:
+        conn.close()
+
+    if drone_count == 0:
+        seed_database()
+
+    _db_initialized = True
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
-    # Trigger initial & continuous background Cloudinary sync
-    asyncio.create_task(asyncio.to_thread(sync_from_cloudinary))
-    asyncio.create_task(cloudinary_background_sync_loop())
-    asyncio.create_task(telemetry_background_simulator())
+    ensure_db_ready()
+    if not settings.IS_VERCEL:
+        # Trigger initial & continuous background Cloudinary sync in long-running server mode
+        asyncio.create_task(asyncio.to_thread(sync_from_cloudinary))
+        asyncio.create_task(cloudinary_background_sync_loop())
+        asyncio.create_task(telemetry_background_simulator())
     print("=====================================================")
     print(" WILDLIFE AI DRONE BACKEND SERVICE IS ONLINE & READY")
     print(" Swagger REST Docs:  http://localhost:8000/docs")
@@ -63,9 +97,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# No-Cache Middleware to force browsers to always fetch fresh static assets
+# No-Cache Middleware to force browsers to always fetch fresh static assets & guarantee cold-start DB init
 @app.middleware("http")
 async def add_no_cache_header(request, call_next):
+    ensure_db_ready()
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"

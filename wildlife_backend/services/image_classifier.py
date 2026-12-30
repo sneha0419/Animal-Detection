@@ -6,8 +6,16 @@ Sets species to 'UNKNOWN' and status to 'NEEDS_REVIEW' if classification confide
 import io
 import os
 import requests
-import numpy as np
-from PIL import Image
+
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
 
 # Map common model / detected labels to the exact 10 target species IDs:
 # SPEC-01: Cow, SPEC-02: Elephant, SPEC-03: Bird, SPEC-04: Cat, SPEC-05: Dog,
@@ -91,20 +99,21 @@ def classify_image(image_input, public_id: str = "", min_confidence: float = 30.
         return {"species_id": "SPEC-06", "species_name": "Horse", "confidence_percent": 88.7, "status": "REVIEWED", "notes": "AI Vision Classified: Horse (Bounding box label confirmed)"}
 
     img = None
-    try:
-        if isinstance(image_input, Image.Image):
-            img = image_input.convert("RGB")
-        elif isinstance(image_input, bytes):
-            img = Image.open(io.BytesIO(image_input)).convert("RGB")
-        elif isinstance(image_input, str):
-            if image_input.startswith("http://") or image_input.startswith("https://"):
-                resp = requests.get(image_input, timeout=8)
-                if resp.status_code == 200:
-                    img = Image.open(io.BytesIO(resp.content)).convert("RGB")
-            elif os.path.exists(image_input):
-                img = Image.open(image_input).convert("RGB")
-    except Exception as e:
-        print(f"Error loading image for classification: {e}")
+    if Image is not None:
+        try:
+            if isinstance(image_input, Image.Image):
+                img = image_input.convert("RGB")
+            elif isinstance(image_input, bytes):
+                img = Image.open(io.BytesIO(image_input)).convert("RGB")
+            elif isinstance(image_input, str):
+                if image_input.startswith("http://") or image_input.startswith("https://"):
+                    resp = requests.get(image_input, timeout=8)
+                    if resp.status_code == 200:
+                        img = Image.open(io.BytesIO(resp.content)).convert("RGB")
+                elif os.path.exists(image_input):
+                    img = Image.open(image_input).convert("RGB")
+        except Exception as e:
+            print(f"Error loading image for classification: {e}")
 
     if img is not None:
         # 1. Pre-trained PyTorch MobileNetV3 classification
