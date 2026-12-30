@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WILDLIFE AI DRONE | Surveillance & Detection System</title>
+  <meta name="description" content="AI-powered drone surveillance and detection system for forest monitoring, animal identification, and wildfire prevention.">
+  
+  <script>
+    window.updateDashboardData = function() {
+      if (typeof refreshCurrentView === 'function') {
+        refreshCurrentView();
+      }
+    };
+  </script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Custom CSS System -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#070A12] text-slate-100 antialiased min-h-screen flex flex-col">
+
+  <!-- ================= TOP HEADER ================= -->
+  <header class="fixed top-0 left-0 right-0 h-16 bg-[#0D1322]/90 backdrop-blur-md border-b border-emerald-500/20 px-4 md:px-6 flex items-center justify-between z-50 shadow-lg">
+    <!-- Left Logo & Title -->
+    <div class="flex items-center gap-3">
+      <button id="mobile-menu-btn" class="md:hidden p-2 text-slate-400 hover:text-white">
+        <i data-lucide="menu" class="w-6 h-6"></i>
+      </button>
+      <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+        <i data-lucide="radar" class="w-6 h-6 animate-spin" style="animation-duration: 10s;"></i>
+      </div>
+      <div>
+        <h1 class="font-extrabold text-base md:text-lg tracking-wider text-white flex items-center gap-2">
+          WILDLIFE AI DRONE
+        </h1>
+        <p class="text-[11px] text-emerald-400/90 font-medium tracking-wide uppercase">Surveillance & Detection System</p>
+      </div>
+    </div>
+
+    <!-- Center System Online & Cloudinary Sync Pill -->
+    <div class="hidden md:flex items-center gap-3">
+      <div class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-1.5 rounded-full shadow-[0_0_10px_rgba(16,185,129,0.15)]">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-green"></span>
+        <span class="text-xs font-bold tracking-wider text-emerald-300">SYSTEM ONLINE</span>
+      </div>
+
+      <button id="btn-header-sync-cloudinary" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 text-xs font-semibold tracking-wide transition-all shadow-[0_0_12px_rgba(16,185,129,0.2)] cursor-pointer">
+        <i data-lucide="refresh-cw" id="sync-cloudinary-icon" class="w-3.5 h-3.5"></i>
+        <span>Sync Cloudinary Data</span>
+      </button>
+    </div>
+
+    <!-- Right Date, Time & Profile -->
+    <div class="flex items-center gap-4">
+      <div class="hidden sm:block text-right">
+        <div id="header-time" class="font-mono text-sm font-bold text-white tracking-wider">10:42:36 AM</div>
+        <div id="header-date" class="text-[11px] text-slate-400 font-medium">08 May 2026</div>
+      </div>
+      <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 hover:border-emerald-500 cursor-pointer transition-colors relative">
+        <i data-lucide="user" class="w-5 h-5"></i>
+        <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-slate-900"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <div class="flex flex-1 pt-16 pb-16 md:pb-0">
+
+    <!-- ================= DESKTOP SIDEBAR ================= -->
+    <aside id="sidebar-nav" class="hidden md:flex w-64 bg-[#090D16] border-r border-slate-800/80 flex-col justify-between p-4 shrink-0 fixed left-0 top-16 bottom-0 overflow-y-auto z-40">
+      <nav class="space-y-1">
+        <a href="#" data-page="dashboard" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide transition-all bg-emerald-500/20 text-emerald-400 border-l-4 border-emerald-500">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <span>Dashboard</span>
+        </a>
+        <a href="#" data-page="live-drone" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="video" class="w-4 h-4"></i> <span>Live Drone</span>
+        </a>
+        <a href="#" data-page="animal-detection" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="paw-print" class="w-4 h-4"></i> <span>Animal Detection</span>
+        </a>
+        <a href="#" data-page="fire-detection" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="flame" class="w-4 h-4"></i> <span>Fire Detection</span>
+        </a>
+        <a href="#" data-page="live-map" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="map-pin" class="w-4 h-4"></i> <span>Live Map</span>
+        </a>
+        <a href="#" data-page="analytics" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> <span>Analytics</span>
+        </a>
+        <a href="#" data-page="detection-history" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="clock" class="w-4 h-4"></i> <span>Detection History</span>
+        </a>
+        <a href="/gallery" target="_blank" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-emerald-400 hover:bg-emerald-500/10 border border-emerald-500/30 transition-all">
+          <i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i> <span>Cloudinary Explorer</span>
+        </a>
+        <a href="#" data-page="alerts" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all justify-between">
+          <div class="flex items-center gap-3">
+            <i data-lucide="bell" class="w-4 h-4"></i> <span>Alerts</span>
+          </div>
+          <span class="bg-red-500 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-full pulse-red">2</span>
+        </a>
+        <a href="#" data-page="settings" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="settings" class="w-4 h-4"></i> <span>Settings</span>
+        </a>
+        <a href="#" data-page="about-project" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-xs tracking-wide text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all">
+          <i data-lucide="info" class="w-4 h-4"></i> <span>About Project</span>
+        </a>
+      </nav>
+
+      <!-- Bottom Drone Information Card -->
+      <div class="card-glass p-3.5 rounded-xl space-y-3 border border-emerald-500/30">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] text-slate-400 font-mono block">Drone ID:</span>
+            <span class="font-bold text-sm text-white font-mono">DRN-001</span>
+          </div>
+          <span class="bg-emerald-500/20 text-emerald-400 font-bold text-[10px] px-2 py-0.5 rounded border border-emerald-500/30">ACTIVE</span>
+        </div>
+        <div class="w-full h-24 bg-slate-900/80 rounded-lg overflow-hidden flex items-center justify-center p-2 border border-slate-800">
+          <img src="assets/drone_hardware.png" alt="Drone Hardware" class="max-h-full object-contain filter drop-shadow-[0_0_8px_rgba(16,185,129,0.3)]">
+        </div>
+        <button id="btn-drone-details" class="w-full py-2 bg-slate-800 hover:bg-emerald-500/20 text-slate-200 hover:text-emerald-400 text-xs font-medium rounded-lg border border-slate-700 hover:border-emerald-500/40 transition-all flex items-center justify-center gap-1 cursor-pointer">
+          View Drone Details <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT WORKSPACE ================= -->
+    <main class="flex-1 md:ml-64 p-4 md:p-6 space-y-5 overflow-y-auto">
+
+      <!-- ================= TOP TELEMETRY CARDS BAR (6 CARDS) ================= -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <!-- 1. DRONE STATUS -->
+        <div class="card-glass p-3.5 rounded-xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="navigation" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 font-semibold tracking-wider block uppercase">DRONE STATUS</span>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-green"></span>
+              <span class="font-bold text-emerald-400 text-sm">ACTIVE</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. BATTERY -->
+        <div class="card-glass p-3.5 rounded-xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="battery-charging" class="w-5 h-5"></i>
+          </div>
+          <div class="w-full space-y-1">
+            <span class="text-[10px] text-slate-400 font-semibold tracking-wider block uppercase">BATTERY</span>
+            <span id="telemetry-battery" class="font-bold text-white text-base font-mono">87%</span>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="telemetry-battery-bar" class="h-full bg-emerald-400 rounded-full" style="width: 87%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. GPS SIGNAL -->
+        <div class="card-glass p-3.5 rounded-xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="signal" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 font-semibold tracking-wider block uppercase">GPS SIGNAL</span>
+            <span class="font-bold text-emerald-400 text-sm">STRONG</span>
+          </div>
+        </div>
+
+        <!-- 4. ALTITUDE -->
+        <div class="card-glass p-3.5 rounded-xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="mountain" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 font-semibold tracking-wider block uppercase">ALTITUDE</span>
+            <span id="telemetry-altitude" class="font-bold text-white text-base font-mono">45 m</span>
+          </div>
+        </div>
+
+        <!-- 5. SPEED -->
+        <div class="card-glass p-3.5 rounded-xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="gauge" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 font-semibold tracking-wider block uppercase">SPEED</span>
+            <span id="telemetry-speed" class="font-bold text-white text-base font-mono">8.2 m/s</span>
+          </div>
+        </div>
+
+        <!-- 6. FLIGHT TIME -->
+        <div class="card-glass p-3.5 rounded-xl flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="timer" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 font-semibold tracking-wider block uppercase">FLIGHT TIME</span>
+            <span id="telemetry-flighttime" class="font-bold text-white text-base font-mono">18:24</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= PAGE VIEW 1: DASHBOARD (MATCHING REFERENCE IMAGE) ================= -->
+      <div id="page-dashboard" class="page-view space-y-5">
+
+        <!-- Grid Row 1: Live Feed (Large), Detection Panels (Animal & Fire), Alert Center -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+          <!-- COL 1: LIVE DRONE FEED (Span 6 cols) -->
+          <div class="lg:col-span-6 card-glass p-4 rounded-xl space-y-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-green"></span>
+                <h3 class="font-bold text-sm text-white tracking-wide uppercase">LIVE DRONE FEED</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="bg-red-500/20 text-red-400 font-bold text-[10px] px-2 py-0.5 rounded border border-red-500/30 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 bg-red-500 rounded-full animate-ping"></span> REC
+                </span>
+                <button id="btn-zoom-toggle" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-mono px-2 py-0.5 rounded border border-slate-700 cursor-pointer">
+                  ZOOM 1.0X
+                </button>
+              </div>
+            </div>
+
+            <!-- Drone Camera Canvas Box -->
+            <div class="relative w-full aspect-video bg-slate-950 rounded-lg overflow-hidden border border-slate-800 hud-overlay shadow-inner">
+              <canvas id="drone-canvas-dashboard" class="w-full h-full object-cover"></canvas>
+            </div>
+
+            <!-- Camera Controls Toolbar -->
+            <div class="flex items-center justify-between pt-1">
+              <div class="flex items-center gap-2">
+                <button id="btn-thermal-toggle" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i> FLIR Thermal
+                </button>
+                <button id="btn-snapshot-capture" class="px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold rounded-lg border border-emerald-500/30 transition-colors flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i> Capture Photo
+                </button>
+              </div>
+              <span class="text-[11px] text-slate-400 font-mono">1080p RGB 60FPS</span>
+            </div>
+          </div>
+
+          <!-- COL 2: ANIMAL DETECTION & FIRE DETECTION PANELS (Span 3 cols) -->
+          <div class="lg:col-span-3 space-y-5">
+            <!-- ANIMAL DETECTION CARD -->
+            <div class="card-glass p-3.5 rounded-xl space-y-3 border-l-4 border-l-emerald-500">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-emerald-400 font-bold text-xs">
+                  <i data-lucide="paw-print" class="w-4 h-4"></i> ANIMAL DETECTION
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-28 h-24 rounded-lg overflow-hidden relative border border-emerald-500/30 shrink-0">
+                  <img id="dash-animal-img" src="assets/detected_elephant.png" alt="Elephant" class="w-full h-full object-cover">
+                  <div class="absolute inset-0 border-2 border-emerald-400 pointer-events-none"></div>
+                </div>
+                <div class="space-y-1 text-xs">
+                  <h4 id="dash-animal-name" class="font-bold text-white text-base">Elephant</h4>
+                  <div class="text-slate-400">Confidence: <b id="dash-animal-acc" class="text-emerald-400 font-mono">96%</b></div>
+                  <div class="text-[11px] text-slate-400 font-mono">Location:<br><span id="dash-animal-gps" class="text-slate-300">16.5062° N, 80.6480° E</span></div>
+                  <div class="text-[10px] text-slate-500 font-mono">Time: <span id="dash-animal-time">10:42:12 AM</span></div>
+                </div>
+              </div>
+              <button onclick="window.openDetectionModal('DET-1092')" class="w-full py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-bold tracking-wider transition-colors cursor-pointer text-center block">
+                ANIMAL DETECTED
+              </button>
+            </div>
+
+            <!-- FIRE DETECTION CARD -->
+            <div class="card-glass-red p-3.5 rounded-xl space-y-3 border-l-4 border-l-red-500">
+              <div class="flex items-center justify-between text-red-500 font-bold text-xs">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="flame" class="w-4 h-4 pulse-red"></i> FIRE DETECTION
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-28 h-24 rounded-lg overflow-hidden relative border border-red-500/40 shrink-0">
+                  <img src="assets/detected_fire.png" alt="Fire" class="w-full h-full object-cover">
+                  <div class="absolute inset-0 border-2 border-red-500 pointer-events-none"></div>
+                </div>
+                <div class="space-y-1 text-xs">
+                  <h4 class="font-bold text-red-400 text-base">Fire Detected</h4>
+                  <div class="text-slate-400">Confidence: <b class="text-red-400 font-mono">91%</b></div>
+                  <div class="text-[11px] text-slate-400 font-mono">Location:<br><span class="text-slate-300">16.5081° N, 80.6512° E</span></div>
+                  <div class="text-[10px] text-slate-500 font-mono">Time: 10:41:58 AM</div>
+                </div>
+              </div>
+              <button onclick="window.triggerFireDispatch('DET-1091')" class="w-full py-1.5 bg-red-600/80 hover:bg-red-600 text-white border border-red-500 rounded-lg text-xs font-bold tracking-wider transition-colors cursor-pointer text-center block shadow-lg shadow-red-600/30">
+                FIRE ALERT
+              </button>
+            </div>
+          </div>
+
+          <!-- COL 3: ALERT CENTER (Span 3 cols) -->
+          <div class="lg:col-span-3 card-glass p-4 rounded-xl flex flex-col justify-between space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="bell" class="w-4 h-4 text-red-400"></i>
+                <h3 class="font-bold text-xs text-white tracking-wide uppercase">ALERT CENTER</h3>
+              </div>
+              <span class="text-[10px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded font-bold">3 NEW</span>
+            </div>
+
+            <div class="space-y-2.5 flex-1 overflow-y-auto max-h-72">
+              <!-- Alert 1 -->
+              <div class="bg-red-500/10 border border-red-500/30 p-2.5 rounded-lg flex items-start gap-2.5">
+                <img src="assets/detected_fire.png" class="w-10 h-10 rounded object-cover shrink-0 border border-red-500/40">
+                <div class="space-y-0.5">
+                  <div class="font-bold text-red-400 text-xs">🔥 FIRE DETECTED</div>
+                  <div class="text-[11px] text-slate-300">Forest Zone B</div>
+                  <div class="text-[10px] text-slate-500 font-mono">2 min ago</div>
+                </div>
+              </div>
+              <!-- Alert 2 -->
+              <div class="bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-lg flex items-start gap-2.5">
+                <img src="assets/detected_elephant.png" class="w-10 h-10 rounded object-cover shrink-0 border border-amber-500/40">
+                <div class="space-y-0.5">
+                  <div class="font-bold text-amber-400 text-xs">🐘 ELEPHANT DETECTED</div>
+                  <div class="text-[11px] text-slate-300">Near Farm Zone</div>
+                  <div class="text-[10px] text-slate-500 font-mono">8 min ago</div>
+                </div>
+              </div>
+              <!-- Alert 3 -->
+              <div class="bg-emerald-500/10 border border-emerald-500/30 p-2.5 rounded-lg flex items-start gap-2.5">
+                <div class="w-10 h-10 rounded bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/40 font-bold">
+                  ✓
+                </div>
+                <div class="space-y-0.5">
+                  <div class="font-bold text-emerald-400 text-xs">DRONE PATROL</div>
+                  <div class="text-[11px] text-slate-300">Zone A Completed</div>
+                  <div class="text-[10px] text-slate-500 font-mono">15 min ago</div>
+                </div>
+              </div>
+            </div>
+
+            <a href="#" data-page="alerts" class="nav-item w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg text-center transition-colors block border border-slate-700">
+              View All Alerts
+            </a>
+          </div>
+        </div>
+
+        <!-- Grid Row 2: Live Map (Large), Weekly Summary, Top Animals Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+          <!-- COL 1: LIVE MAP (Span 7 cols) -->
+          <div class="lg:col-span-7 card-glass p-4 rounded-xl space-y-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <h3 class="font-bold text-xs text-white tracking-wide uppercase">LIVE MAP</h3>
+              </div>
+              <div class="flex items-center gap-2 text-[10px] text-slate-400">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Zone A</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500"></span> Zone B</span>
+              </div>
+            </div>
+
+            <!-- Leaflet Map Container -->
+            <div id="map-dashboard" class="w-full h-80 rounded-lg overflow-hidden border border-slate-800 z-10"></div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+              <div class="flex items-center gap-3">
+                <span>🛩️ Drone Location</span>
+                <span>🐾 Animal Detected</span>
+                <span>🔥 Fire Detected</span>
+              </div>
+              <button onclick="MapManager.recenter()" class="text-emerald-400 hover:underline cursor-pointer font-medium">Recenter Drone</button>
+            </div>
+          </div>
+
+          <!-- COL 2: WEEKLY SUMMARY & TOP ANIMALS CHART (Span 5 cols) -->
+          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
+
+            <!-- THIS WEEK SUMMARY CARD -->
+            <div class="card-glass p-4 rounded-xl space-y-3">
+              <h3 class="font-bold text-xs text-white tracking-wide uppercase border-b border-slate-800/80 pb-2">THIS WEEK SUMMARY</h3>
+              
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 flex items-center gap-2.5">
+                  <div class="text-emerald-400 text-lg">🐾</div>
+                  <div>
+                    <span class="text-slate-400 block text-[10px]">Animals Detected</span>
+                    <span class="font-bold text-white text-base font-mono">27</span>
+                  </div>
+                </div>
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 flex items-center gap-2.5">
+                  <div class="text-red-400 text-lg">🔥</div>
+                  <div>
+                    <span class="text-slate-400 block text-[10px]">Fire Incidents</span>
+                    <span class="font-bold text-white text-base font-mono">3</span>
+                  </div>
+                </div>
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 flex items-center gap-2.5">
+                  <div class="text-amber-400 text-lg">📍</div>
+                  <div>
+                    <span class="text-slate-400 block text-[10px]">Areas Monitored</span>
+                    <span class="font-bold text-white text-base font-mono">12</span>
+                  </div>
+                </div>
+                <div class="bg-slate-900/60 p-2.5 rounded-lg border border-slate-800 flex items-center gap-2.5">
+                  <div class="text-blue-400 text-lg">⏱️</div>
+                  <div>
+                    <span class="text-slate-400 block text-[10px]">Total Flight Time</span>
+                    <span class="font-bold text-white text-base font-mono">18.4 hrs</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TOP ANIMALS DETECTED CARD -->
+            <div class="card-glass p-4 rounded-xl space-y-3 flex flex-col justify-between">
+              <h3 class="font-bold text-xs text-white tracking-wide uppercase border-b border-slate-800/80 pb-2">TOP ANIMALS DETECTED</h3>
+              
+              <div class="flex items-center gap-4 h-36">
+                <!-- Donut Canvas -->
+                <div class="w-32 h-32 relative shrink-0">
+                  <canvas id="top-animals-donut"></canvas>
+                </div>
+
+                <!-- Custom Legend -->
+                <div class="space-y-1.5 text-xs w-full">
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Elephant</span>
+                    <span class="font-bold font-mono text-white">45%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Deer</span>
+                    <span class="font-bold font-mono text-white">25%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Wild Boar</span>
+                    <span class="font-bold font-mono text-white">15%</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Other</span>
+                    <span class="font-bold font-mono text-white">15%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= PAGE VIEW 2: LIVE DRONE PAGE ================= -->
+      <div id="page-live-drone" class="page-view hidden space-y-5">
+        <div class="card-glass p-5 rounded-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="video" class="text-emerald-400"></i> LIVE DRONE FEED & FLIGHT CONTROL
+            </h2>
+            <span class="bg-emerald-500/20 text-emerald-400 text-xs px-3 py-1 rounded-full font-bold">STREAM OK (1080P)</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 space-y-3">
+              <div class="w-full aspect-video bg-slate-950 rounded-xl overflow-hidden border border-slate-800 hud-overlay">
+                <canvas id="drone-canvas-page" class="w-full h-full object-cover"></canvas>
+              </div>
+            </div>
+            <div class="lg:col-span-4 space-y-3">
+              <h3 class="font-bold text-xs text-white uppercase tracking-wider">Flight Sub-Map</h3>
+              <div id="map-live-drone-sub" class="w-full h-64 rounded-xl overflow-hidden border border-slate-800"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= PAGE VIEW 3: ANIMAL DETECTION PAGE ================= -->
+      <div id="page-animal-detection" class="page-view hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="paw-print" class="text-emerald-400"></i> ANIMAL DETECTIONS GALLERY
+          </h2>
+        </div>
+        <div id="animal-grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+
+      <!-- ================= PAGE VIEW 4: FIRE DETECTION PAGE ================= -->
+      <div id="page-fire-detection" class="page-view hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="flame" class="text-red-500"></i> FIRE SURVEILLANCE & EMERGENCY MONITORING
+          </h2>
+        </div>
+        <div id="fire-grid-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </div>
+
+      <!-- ================= PAGE VIEW 5: LIVE MAP PAGE ================= -->
+      <div id="page-live-map" class="page-view hidden space-y-5">
+        <div class="card-glass p-4 rounded-xl space-y-3">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="map-pin" class="text-emerald-400"></i> FULLSCREEN TACTICAL MAP
+          </h2>
+          <div id="map-fullscreen" class="w-full h-[650px] rounded-xl border border-slate-800"></div>
+        </div>
+      </div>
+
+      <!-- ================= PAGE VIEW 6: ANALYTICS PAGE ================= -->
+      <div id="page-analytics" class="page-view hidden space-y-5">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="text-emerald-400"></i> SYSTEM ANALYTICS & INSIGHTS
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="card-glass p-4 rounded-xl space-y-3">
+            <h3 class="text-xs font-bold text-white uppercase">Detection Trends Over Time</h3>
+            <div class="h-64"><canvas id="line-chart-trends"></canvas></div>
+          </div>
+          <div class="card-glass p-4 rounded-xl space-y-3">
+            <h3 class="text-xs font-bold text-white uppercase">Species Count By Zone</h3>
+            <div class="h-64"><canvas id="bar-chart-species"></canvas></div>
+          </div>
+          <div class="card-glass p-4 rounded-xl space-y-3 md:col-span-2">
+            <h3 class="text-xs font-bold text-white uppercase">Forest Zone Threat Matrix Radar</h3>
+            <div class="h-72"><canvas id="radar-chart-threat"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= PAGE VIEW 7: DETECTION HISTORY PAGE ================= -->
+      <div id="page-detection-history" class="page-view hidden space-y-5">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="clock" class="text-emerald-400"></i> HISTORICAL DETECTION LOGS
+          </h2>
+          <!-- Toggle View Buttons -->
+          <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+            <button id="btn-history-horizontal-view" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-pointer">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Horizontal Stream
+            </button>
+            <button id="btn-history-table-view" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-slate-200 cursor-pointer">
+              <i data-lucide="table" class="w-3.5 h-3.5"></i> Table List
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontal Scrollable Cards Carousel Stream -->
+        <div id="history-horizontal-container" class="card-glass p-4 rounded-xl space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800/80 pb-2">
+            <span class="font-semibold text-slate-300">Logged Detection Assets (Scroll Horizontally →)</span>
+            <span class="font-mono text-emerald-400 flex items-center gap-1.5 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+              <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i> Horizontal Stream Active
+            </span>
+          </div>
+          <div id="history-cards-flex" class="flex flex-row overflow-x-auto gap-4 py-2 pb-4 scrollbar-thin snap-x"></div>
+        </div>
+
+        <!-- Detailed Table View (Togglable) -->
+        <div id="history-table-container" class="card-glass p-4 rounded-xl overflow-x-auto hidden">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase font-mono whitespace-nowrap">
+                <th class="p-3 whitespace-nowrap">Cloudinary Asset</th>
+                <th class="p-3 whitespace-nowrap">Date</th>
+                <th class="p-3 whitespace-nowrap">Time</th>
+                <th class="p-3 whitespace-nowrap">Animal/Event</th>
+                <th class="p-3 whitespace-nowrap">Accuracy</th>
+                <th class="p-3 whitespace-nowrap">GPS Coordinates</th>
+                <th class="p-3 whitespace-nowrap">Drone ID</th>
+                <th class="p-3 whitespace-nowrap">Status</th>
+                <th class="p-3 whitespace-nowrap">Action</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================= PAGE VIEW 8: ALERTS PAGE ================= -->
+      <div id="page-alerts" class="page-view hidden space-y-5">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="bell" class="text-red-400"></i> ALERT LOGS & NOTIFICATIONS
+        </h2>
+        <div id="alerts-page-container" class="space-y-3"></div>
+      </div>
+
+      <!-- ================= PAGE VIEW 9: SETTINGS PAGE ================= -->
+      <div id="page-settings" class="page-view hidden space-y-5">
+        <div class="card-glass p-6 rounded-xl space-y-4 max-w-2xl">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+            <i data-lucide="settings" class="text-emerald-400"></i> SYSTEM CONFIGURATION & API SETTINGS
+          </h2>
+          <div class="space-y-4 text-xs">
+            <div>
+              <label class="text-slate-300 font-bold block mb-1">Backend API Mode</label>
+              <select id="setting-api-mode" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-2.5">
+                <option value="mock" selected>Simulated Real-Time Mock Data Engine</option>
+                <option value="rest">Custom REST API Endpoint (Live Drone Hardware)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-slate-300 font-bold block mb-1">REST API Base Endpoint URL</label>
+              <input type="text" value="http://localhost:5000/api" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-2.5 font-mono">
+            </div>
+            <div>
+              <label class="text-slate-300 font-bold block mb-1">Minimum AI Detection Confidence Threshold (%)</label>
+              <input type="range" min="50" max="99" value="80" class="w-full accent-emerald-500">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= PAGE VIEW 10: ABOUT PROJECT PAGE ================= -->
+      <div id="page-about-project" class="page-view hidden space-y-5">
+        <div class="card-glass p-6 rounded-xl space-y-4">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
+            <i data-lucide="info" class="text-emerald-400"></i> ABOUT WILDLIFE AI DRONE SYSTEM
+          </h2>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            WILDLIFE AI DRONE is a next-generation autonomous environmental surveillance command center. Equipped with high-resolution RGB optics, FLIR thermal imaging, dual-band GPS, and onboard YOLOv8 deep learning vision models, it monitors protected forest reserves for endangered wildlife and early forest fire detection.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs pt-2">
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2">
+              <h4 class="font-bold text-emerald-400">Hardware Layer</h4>
+              <p class="text-slate-400">DJI Enterprise Quadcopter, NVIDIA Jetson Orin Nano, Dual RTK GPS Neo-6M, Thermal FLIR Cam.</p>
+            </div>
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2">
+              <h4 class="font-bold text-amber-400">AI Vision Layer</h4>
+              <p class="text-slate-400">YOLOv8 Animal Species Classifier + Thermal Heat anomaly flame detector running at 60 FPS.</p>
+            </div>
+            <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2">
+              <h4 class="font-bold text-blue-400">Web Command Center</h4>
+              <p class="text-slate-400">Single Page Architecture, Leaflet GIS cartography, Chart.js analytics, REST API service connector.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= BOTTOM ENVIRONMENT BAR ================= -->
+      <footer class="card-glass p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-4 text-xs text-slate-300 border border-slate-800 mt-6">
+        <div class="flex items-center gap-6 flex-wrap">
+          <div class="flex items-center gap-2">
+            <i data-lucide="cloud-sun" class="w-4 h-4 text-amber-400"></i>
+            <span>Weather: <b class="text-white">28°C</b></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <i data-lucide="wind" class="w-4 h-4 text-blue-400"></i>
+            <span>Wind Speed: <b class="text-white">12 km/h NE</b></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <i data-lucide="droplets" class="w-4 h-4 text-emerald-400"></i>
+            <span>Humidity: <b class="text-white">65%</b></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <i data-lucide="eye" class="w-4 h-4 text-slate-400"></i>
+            <span>Visibility: <b class="text-white">10 km</b></span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-slate-400 text-[11px] font-mono">
+          <span>Last Update: <span id="env-last-update">10:42:36 AM</span></span>
+          <button onclick="location.reload()" class="p-1 hover:text-emerald-400 transition-colors cursor-pointer"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- ================= MOBILE BOTTOM NAVIGATION BAR ================= -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#0D1322]/95 backdrop-blur-md border-t border-slate-800 flex items-center justify-around z-50">
+    <a href="#" data-page="dashboard" class="nav-item flex flex-col items-center gap-1 text-emerald-400">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Dashboard</span>
+    </a>
+    <a href="#" data-page="live-drone" class="nav-item flex flex-col items-center gap-1 text-slate-400">
+      <i data-lucide="video" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Live</span>
+    </a>
+    <a href="#" data-page="live-map" class="nav-item flex flex-col items-center gap-1 text-slate-400">
+      <i data-lucide="map-pin" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Map</span>
+    </a>
+    <a href="#" data-page="animal-detection" class="nav-item flex flex-col items-center gap-1 text-slate-400">
+      <i data-lucide="paw-print" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Animals</span>
+    </a>
+    <a href="#" data-page="alerts" class="nav-item flex flex-col items-center gap-1 text-slate-400">
+      <i data-lucide="bell" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Alerts</span>
+    </a>
+  </nav>
+
+  <!-- ================= GLOBAL MODAL OVERLAY ================= -->
+  <div id="global-modal" class="modal-overlay">
+    <div class="modal-container p-6 relative">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <h3 id="modal-title" class="font-bold text-white text-base font-mono">Modal Title</h3>
+        <button id="modal-close" class="p-1 text-slate-400 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Custom Scripts -->
+  <script src="js/apiService.js?v=2"></script>
+  <script src="js/droneSim.js?v=2"></script>
+  <script src="js/mapManager.js?v=2"></script>
+  <script src="js/chartsManager.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
+</body>
+</html>

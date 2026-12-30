@@ -1,0 +1,25 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Archives & IDE workspace folders
+*.zip
+Open Antigravity/
+
+# OS files
+.DS_Store
+Thumbs.db
